@@ -2,3 +2,5 @@
 tools/godot/
 build/
 *.tmp
+tools/android-sdk/
+tools/downloads/

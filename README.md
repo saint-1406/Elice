@@ -33,14 +33,30 @@
 
 ## Сборка под Android
 
-1. Установите Android Studio (или только SDK command-line tools) и JDK 17. В Godot откройте
-   **Editor → Editor Settings → Export → Android** и укажите путь к Android SDK. Debug keystore Godot создаст сам.
-2. **Editor → Manage Export Templates → Download and Install** для 4.7.2.
-3. **Project → Export → Android** (пресет уже лежит в `export_presets.cfg`, пакет `com.elice.game`)
-   → **Export Project** → `build/elice.apk`. Для телефона с включённой отладкой по USB можно
-   нажать иконку Android в правом верхнем углу редактора: игра установится и запустится сразу.
+Готовый APK лежит в [релизах](https://github.com/saint-1406/Elice/releases). Собрать самому:
+
+1. JDK 17 и Android SDK: `platform-tools`, `build-tools;35.0.1`, `platforms;android-35`.
+   Путь к SDK укажите в **Editor Settings → Export → Android → Android Sdk Path**.
+2. Шаблоны экспорта Godot 4.7.2: **Editor → Manage Export Templates → Download and Install**.
+3. Ключ подписи release не хранится в репозитории. Godot берёт его из переменных окружения:
+   ```powershell
+   $env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH = "C:\путь\к\elice-release.keystore"
+   $env:GODOT_ANDROID_KEYSTORE_RELEASE_USER = "elice"
+   $env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD = "…"
+   ```
+4. Сборка:
+   ```powershell
+   .\tools\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path . --export-release "Android" build/elice.apk
+   ```
+   Для отладочной сборки используйте `--export-debug`: Godot подпишет её своим debug-ключом.
 
 В пресете стоит `include_filter="*.json"`. Без него в APK не попадут конфиги из `data/`.
+Архитектуры в пресете: arm64-v8a и armeabi-v7a, этого хватает для телефонов. Для x86_64-эмулятора
+включите `architectures/x86_64` в `export_presets.cfg`.
+
+Рендерер — **Compatibility (OpenGL ES 3)**. Для 2D-пиксель-арта его хватает с запасом,
+он поддерживается большинством Android-устройств и работает в эмуляторе. На Vulkan
+эмулятор показывал чёрный экран.
 
 ## Тесты
 
