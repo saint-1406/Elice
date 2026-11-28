@@ -45,18 +45,20 @@ mat("sock", (255, 255, 255), (236, 236, 240), (196, 196, 210), (88, 88, 104))
 
 
 class Layer:
-    def __init__(self, outline=True):
+    def __init__(self, outline=True, w=None, h=None):
         self.px = {}  # (x,y) -> [mat, shade or None]
         self.outline = outline
+        self.w = w or W
+        self.h = h or H
 
     def _mask(self, draw_fn):
-        img = Image.new("L", (W, H), 0)
+        img = Image.new("L", (self.w, self.h), 0)
         draw_fn(ImageDraw.Draw(img))
-        return [(x, y) for y in range(H) for x in range(W) if img.getpixel((x, y)) > 0]
+        return [(x, y) for y in range(self.h) for x in range(self.w) if img.getpixel((x, y)) > 0]
 
     def paint(self, pts, m, shade=None):
         for p in pts:
-            if 0 <= p[0] < W and 0 <= p[1] < H:
+            if 0 <= p[0] < self.w and 0 <= p[1] < self.h:
                 self.px[p] = [m, shade]
 
     def erase(self, pts):
@@ -90,7 +92,7 @@ class Layer:
                 self.px[(47 - x, y)] = list(v)
 
     def render(self):
-        img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        img = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
         same = lambda x, y, m: (x, y) in self.px and self.px[(x, y)][0] == m
         for (x, y), (m, shade) in self.px.items():
             light, base, dark, outline = MATS[m]
@@ -106,8 +108,8 @@ class Layer:
             col = {"l": light, "b": base, "d": dark, "o": outline}.get(shade, shade)
             img.putpixel((x, y), tuple(col) + (255,))
         if self.outline:
-            for y in range(H):
-                for x in range(W):
+            for y in range(self.h):
+                for x in range(self.w):
                     if (x, y) in self.px:
                         continue
                     for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
@@ -462,6 +464,59 @@ def item_roller_skates():
     return L, None
 
 
+mat("navy2", (90, 104, 180), (52, 62, 140), (36, 42, 104), (18, 20, 56))
+mat("tulle", (255, 214, 232), (250, 176, 210), (226, 136, 180), (120, 56, 92))
+mat("plush", (255, 255, 255), (240, 238, 246), (206, 200, 220), (84, 80, 100))
+
+
+def item_crown():
+    L = Layer()
+    L.poly([(17, 8), (30, 8), (31, 2), (27, 5), (23.5, 0), (20, 5), (16, 2)], "gold")
+    L.rect(17, 7, 30, 8, "gold", "d")
+    L.dot(23, 4, "red", "l"); L.dot(24, 4, "red", "b")
+    L.dot(19, 6, "denim", "l"); L.dot(28, 6, "denim", "l")
+    return L, None
+
+
+def item_sailor_top():
+    L = Layer()
+    L.rect(16, 33, 31, 44, "white")
+    L.rrect(11, 33, 14, 41, 1, "white")
+    L.rrect(33, 33, 36, 41, 1, "white")
+    L.rect(15, 33, 15, 37, "white"); L.rect(32, 33, 32, 37, "white")
+    L.rect(11, 40, 14, 41, "navy2", "b"); L.rect(33, 40, 36, 41, "navy2", "b")
+    L.poly([(15, 33), (32, 33), (32, 36), (23.5, 41), (15, 36)], "navy2")
+    L.erase(L._mask(lambda d: d.polygon([(19, 33), (28, 33), (23.5, 38)], fill=255)))
+    L.rect(20, 33, 27, 33, "white", "b")
+    L.rect(22, 39, 25, 40, "red", "b"); L.dot(21, 41, "red", "d"); L.dot(26, 41, "red", "d")
+    L.rect(16, 44, 31, 44, "white", "d")
+    return L, None
+
+
+def item_tutu():
+    L = Layer()
+    L.ellipse(9, 44, 38, 54, "tulle")
+    for x in range(10, 38, 3):
+        L.dot(x, 53, "tulle", "l")
+    L.shade_where(lambda x, y, m: y >= 47 and x % 4 == 0, "d")
+    L.rect(16, 44, 31, 45, "pinkin", "b")
+    return L, None
+
+
+def item_bunny_slippers():
+    L = Layer()
+    def one(L, o):
+        L.rrect(14 + o, 55, 23 + o, 61, 3, "plush")
+        L.rrect(15 + o, 50, 16 + o, 56, 1, "plush")
+        L.rrect(20 + o, 50, 21 + o, 56, 1, "plush")
+        L.rect(15 + o, 51, 15 + o, 54, "pinkin", "b"); L.rect(21 + o, 51, 21 + o, 54, "pinkin", "b")
+        L.dot(17 + o, 57, "band", "b"); L.dot(20 + o, 57, "band", "b")
+        L.dot(18 + o, 58, "pinkin", "d"); L.dot(19 + o, 58, "pinkin", "d")
+        L.rect(14 + o, 61, 23 + o, 61, "plush", "d")
+    _pair(L, one)
+    return L, None
+
+
 ITEMS = [
     ("beanie", "head", "Вязаная шапка", item_beanie, ["top"], True),
     ("cat_ears", "head", "Кошачьи ушки", item_cat_ears, [], False),
@@ -479,10 +534,14 @@ ITEMS = [
     ("sneakers", "shoes", "Кеды", item_sneakers, [], False),
     ("rain_boots", "shoes", "Резиновые сапоги", item_rain_boots, [], False),
     ("roller_skates", "shoes", "Ролики", item_roller_skates, [], False),
+    ("crown", "head", "Корона", item_crown, [], False),
+    ("sailor_top", "top", "Матроска", item_sailor_top, [], False),
+    ("tutu", "bottom", "Юбка-пачка", item_tutu, [], False),
+    ("bunny_slippers", "shoes", "Тапки-зайцы", item_bunny_slippers, [], False),
 ]
 RARITY = {"beanie": "base", "short_jacket": "base", "wide_trousers": "base", "boots": "base",
           "knight_helmet": "rare", "knight_tunic": "rare", "wizard_hat": "rare", "roller_skates": "rare",
-          "puffer_jacket": "rare"}
+          "puffer_jacket": "rare", "crown": "rare"}
 
 
 def icon_from(img, size=24):
@@ -563,6 +622,102 @@ def pedestal():
     return img
 
 
+# ---------------------------------------------------------------- "Пушистый штурм"
+mat("fluff", (255, 236, 160), (252, 196, 84), (220, 140, 50), (110, 60, 20))
+mat("ink", (178, 128, 226), (126, 76, 186), (90, 48, 140), (40, 18, 66))
+mat("inkbig", (150, 100, 206), (100, 56, 160), (70, 34, 118), (34, 12, 56))
+mat("stone", (176, 160, 206), (132, 114, 168), (98, 82, 130), (40, 30, 60))
+mat("stone2", (150, 134, 184), (112, 96, 148), (84, 70, 116), (40, 30, 60))
+mat("wood", (196, 140, 90), (160, 104, 62), (120, 74, 42), (60, 34, 18))
+mat("barrel", (255, 170, 200), (236, 118, 164), (190, 78, 128), (96, 30, 64))
+mat("dark", (40, 30, 50), (40, 30, 50), (40, 30, 50), (20, 14, 26))
+
+
+def tw_fluff(big=False):
+    n = 15 if big else 9
+    L = Layer(w=n, h=n)
+    L.ellipse(0, 0, n - 1, n - 1, "fluff")
+    # fur tufts
+    L.dot(n // 2, 0, "fluff", "l")
+    if big:
+        L.poly([(4, 2), (7, -3), (10, 2)], "gold")
+        L.dot(7, -1 + 1, "red", "l")
+        for x in (4, 9):
+            L.rect(x, 6, x + 1, 8, "dark", "b")
+            L.dot(x, 6, "white", "b")
+        L.rect(6, 10, 8, 10, "mouth", "b")
+        L.dot(3, 10, "blush", "b"); L.dot(11, 10, "blush", "b")
+    else:
+        L.dot(3, 4, "dark", "b"); L.dot(5, 4, "dark", "b")
+        L.dot(2, 6, "blush", "b"); L.dot(6, 6, "blush", "b")
+    return L.render()
+
+
+def tw_blob(big=False):
+    n = 15 if big else 9
+    m = "inkbig" if big else "ink"
+    L = Layer(w=n, h=n)
+    L.ellipse(0, 1, n - 1, n - 2, m)
+    L.rect(1, n // 2, n - 2, n - 2, m)
+    for x in range(1, n - 1, 3):
+        L.dot(x, n - 1, m, "d")
+    if big:
+        L.poly([(1, 4), (2, -1), (5, 2)], m); L.poly([(13, 4), (12, -1), (9, 2)], m)
+        for x in (4, 9):
+            L.rect(x, 6, x + 1, 7, "white", "b"); L.dot(x + 1, 7, "dark", "b")
+        L.rect(4, 5, 5, 5, "dark", "b"); L.rect(9, 5, 10, 5, "dark", "b")
+        L.rect(5, 10, 9, 10, "dark", "b")
+    else:
+        L.dot(2, 4, "white", "b"); L.dot(6, 4, "white", "b")
+        L.dot(3, 4, "dark", "b"); L.dot(5, 4, "dark", "b")
+        L.dot(2, 3, "dark", "b"); L.dot(6, 3, "dark", "b")
+    return L.render()
+
+
+def tw_tower():
+    L = Layer(w=48, h=40)
+    L.rect(6, 10, 41, 38, "stone")
+    for x in range(4, 44, 6):
+        L.rect(x, 6, x + 3, 10, "stone2")
+    L.rect(2, 14, 9, 38, "stone2"); L.rect(38, 14, 45, 38, "stone2")
+    L.rect(1, 10, 10, 14, "stone"); L.rect(37, 10, 46, 14, "stone")
+    L.shade_where(lambda x, y, m: m == "stone" and (y % 6 == 3 or (x + (y // 6) * 3) % 8 == 0) and y > 15, "d")
+    L.rrect(18, 24, 29, 39, 5, "dark")
+    L.rect(19, 30, 28, 39, "dark")
+    L.rect(22, 1, 22, 9, "wood")
+    L.poly([(23, 1), (31, 3), (23, 6)], "ink")
+    L.rect(14, 17, 16, 20, "dark"); L.rect(31, 17, 33, 20, "dark")
+    L.dot(15, 18, "gold", "l"); L.dot(32, 18, "gold", "l")
+    return L.render()
+
+
+def tw_launcher():
+    L = Layer(w=22, h=18)
+    L.rrect(7, 0, 14, 11, 2, "barrel")
+    L.rect(6, 0, 15, 2, "barrel", "l")
+    L.shade_where(lambda x, y, m: m == "barrel" and y in (5, 6), "d")
+    L.rrect(2, 9, 19, 14, 2, "wood")
+    L.ellipse(1, 11, 7, 17, "dark"); L.ellipse(14, 11, 20, 17, "dark")
+    L.dot(4, 14, "metal", "b"); L.dot(17, 14, "metal", "b")
+    return L.render()
+
+
+def tower_sprites():
+    d = os.path.join(OUT, "tower")
+    os.makedirs(d, exist_ok=True)
+    tw_fluff().save(os.path.join(d, "fluff.png"))
+    tw_fluff(True).save(os.path.join(d, "fluff_big.png"))
+    tw_blob().save(os.path.join(d, "blob.png"))
+    tw_blob(True).save(os.path.join(d, "blob_big.png"))
+    tw_tower().save(os.path.join(d, "tower.png"))
+    tw_launcher().save(os.path.join(d, "launcher.png"))
+    icon = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    icon.alpha_composite(tw_fluff(True), (1, 7))
+    icon.alpha_composite(tw_fluff(), (14, 2))
+    icon.alpha_composite(tw_fluff(), (14, 13))
+    icon.save(os.path.join(d, "icon.png"))
+
+
 def main():
     for sub in ("char", "items", "icons", "tiles"):
         os.makedirs(os.path.join(OUT, sub), exist_ok=True)
@@ -597,6 +752,7 @@ def main():
     for i, kind in enumerate(("heart", "drop", "leaf", "star", "gem")):
         tile(kind).save(os.path.join(OUT, "tiles", f"tile_{i}.png"))
     pedestal().save(os.path.join(OUT, "char", "pedestal.png"))
+    tower_sprites()
 
     appearance = {
         "skins": [{"id": i, "color": "#%02x%02x%02x" % SKINS[i][1]} for i in range(len(SKINS))],
@@ -643,6 +799,7 @@ def preview_outfit(path):
         (3, "buns", "pink", ["wizard_hat", "puffer_jacket", "pleated_skirt", "rain_boots"]),
         (4, "long", "ginger", ["knight_helmet", "knight_tunic", "long_skirt", "roller_skates"]),
         (1, "buns", "blue", ["short_jacket", "long_skirt", "roller_skates"]),
+        (2, "bob", "blonde", ["crown", "sailor_top", "tutu", "bunny_slippers"]),
     ]
     sheet = Image.new("RGBA", (W * len(looks), H), (0, 0, 0, 0))
     for i, l in enumerate(looks):

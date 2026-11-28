@@ -7,6 +7,14 @@
       "scene": "res://minigames/match3/match3_game.tscn",
       "levels": "res://data/levels/match3.json",
       "icon": "res://assets/tiles/tile_3.png"
+    },
+    {
+      "id": "tower",
+      "title": "Пушистый штурм",
+      "description": "Веди пушку, проводи пушистиков через ворота-множители и сноси чернильную башню.",
+      "scene": "res://minigames/tower/tower_game.tscn",
+      "levels": "res://data/levels/tower.json",
+      "icon": "res://assets/tower/icon.png"
     }
   ]
 }

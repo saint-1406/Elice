@@ -196,6 +196,7 @@ func submit_result(result: Dictionary) -> Dictionary:
 		"pool_exhausted": false, "unlocked_next": false, "first_win": false,
 		"level_before": before.level, "level_after": before.level, "repeat": false,
 		"time": int(Time.get_unix_time_from_system()),
+		"summary": String(result.get("summary", "")),
 	}
 	if won:
 		var reward := Rewards.roll(lvl, state.inventory, rng, drop_override)
@@ -228,6 +229,17 @@ func abandon_run(run_id: String) -> void:
 	_open_runs.erase(run_id)
 
 
+# ------------------------------------------------------------------ small UI prefs
+func get_pref(key: String, default_value: Variant = null) -> Variant:
+	return state.prefs.get(key, default_value)
+
+
+func set_pref(key: String, value: Variant) -> void:
+	if state.prefs.get(key) != value:
+		state.prefs[key] = value
+		save()
+
+
 # ------------------------------------------------------------------ persistence
 func _empty_state() -> Dictionary:
 	return {
@@ -240,6 +252,7 @@ func _empty_state() -> Dictionary:
 		"minigames": {},
 		"claimed_runs": {},
 		"claimed_order": [],
+		"prefs": {},
 	}
 
 

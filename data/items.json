@@ -169,6 +169,46 @@
       "starter": false,
       "rarity": "rare",
       "icon": "res://assets/icons/roller_skates.png"
+    },
+    {
+      "id": "crown",
+      "slot": "head",
+      "name": "Корона",
+      "sprite": "res://assets/items/crown.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "rare",
+      "icon": "res://assets/icons/crown.png"
+    },
+    {
+      "id": "sailor_top",
+      "slot": "top",
+      "name": "Матроска",
+      "sprite": "res://assets/items/sailor_top.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/sailor_top.png"
+    },
+    {
+      "id": "tutu",
+      "slot": "bottom",
+      "name": "Юбка-пачка",
+      "sprite": "res://assets/items/tutu.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/tutu.png"
+    },
+    {
+      "id": "bunny_slippers",
+      "slot": "shoes",
+      "name": "Тапки-зайцы",
+      "sprite": "res://assets/items/bunny_slippers.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/bunny_slippers.png"
     }
   ]
 }

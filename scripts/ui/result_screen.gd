@@ -19,9 +19,15 @@ func _ready() -> void:
 	var mg := GameData.get_minigame(record.get("game_id", ""))
 
 	col.add_child(UI.label("Победа!" if won else "Не получилось", 56, UI.GOOD if won else UI.BAD, HORIZONTAL_ALIGNMENT_CENTER))
-	col.add_child(UI.label("%s · %s" % [mg.get("title", ""), lvl.get("name", "")], 26, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var lvl_name: String = lvl.get("name", "")
+	if lvl.has("title"):
+		lvl_name += " «%s»" % lvl.title
+	col.add_child(UI.label("%s · %s" % [mg.get("title", ""), lvl_name], 26, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	var target := int(lvl.get("goal", {}).get("target", 0))
-	col.add_child(UI.label("Очки: %d из %d" % [int(record.get("score", 0)), target], 32, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	var summary := String(record.get("summary", ""))
+	if summary == "":
+		summary = "Очки: %d из %d" % [int(record.get("score", 0)), target]
+	col.add_child(UI.label(summary, 30, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 
 	var item_id := String(record.get("item", ""))
 	if won:

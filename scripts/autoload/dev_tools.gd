@@ -31,10 +31,10 @@ func _capture(name: String) -> void:
 	print("saved ", dir.path_join(name + ".png"))
 
 
-func _win(level_index: int, drop: String) -> Dictionary:
+func _win(level_index: int, drop: String, game := "match3") -> Dictionary:
 	Progress.drop_override = drop
-	var run := Progress.start_run("match3", level_index)
-	var target := int(GameData.get_level("match3", level_index).goal.target)
+	var run := Progress.start_run(game, level_index)
+	var target := int(GameData.get_level(game, level_index).goal.target)
 	var rec := Progress.submit_result({"run_id": run.run_id, "won": true, "score": target + 140})
 	Progress.drop_override = ""
 	return rec
@@ -73,6 +73,25 @@ func _run_shots() -> void:
 	main.show_result(rec)
 	await _wait(0.6)
 	await _capture("3_victory_item")
+
+	# 4. game picker with the second game selected
+	UI.clear(main.overlay)
+	for lvl in [0, 1, 2]:
+		_win(lvl, "never", "tower")
+	Progress.set_pref("last_game", "tower")
+	main.minigames_tab.selected = "tower"
+	main.show_tab("minigames")
+	await _wait(0.5)
+	await _capture("4_game_picker")
+
+	# 5. "Пушистый штурм" in action (bot holds the launcher)
+	main.start_level("tower", 3)
+	main._current_game.autoplay = true
+	await _wait(9.0)
+	await _capture("5_tower_field")
+	main._close_game()
+	UI.clear(main.overlay)
+	main.show_tab("character")
 	if _extra:
 		await _extra_shots(main)
 	get_tree().quit()
@@ -108,3 +127,14 @@ func _extra_shots(main: Node) -> void:
 		print("autoplay level %d: moves used %d, xp %d -> %d" % [lvl + 1, guard, xp_before, Progress.get_xp()])
 		await _capture("x_autoplay_result_%d" % (lvl + 1))
 		UI.clear(main.overlay)
+	# a full tower level played by the bot through the real screen and host
+	var xp0 := Progress.get_xp()
+	main.start_level("tower", 3)
+	main._current_game.autoplay = true
+	var t := 0.0
+	while is_instance_valid(main._current_game) and t < 150.0:
+		await _wait(0.5)
+		t += 0.5
+	await _wait(0.8)
+	print("tower autoplay level 4: %.1f s, xp %d -> %d" % [t, xp0, Progress.get_xp()])
+	await _capture("x_tower_result")

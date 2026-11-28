@@ -16,6 +16,7 @@ func check(cond: bool, what: String) -> void:
 func _init() -> void:
 	test_board()
 	test_progress()
+	test_tower()
 	print("%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -134,4 +135,50 @@ func test_progress() -> void:
 	p.reset_all()
 	p.free()
 	p2.free()
+	data.free()
+
+
+func test_tower() -> void:
+	var data: Node = load("res://scripts/autoload/game_data.gd").new()
+	var levels: Array = data.get_levels("tower")
+	check(levels.size() >= 10 and levels.size() <= 15, "tower has 10-15 levels")
+	for lvl in levels:
+		for id in lvl.reward.items:
+			check(not data.get_item(id).is_empty(), "%s: reward item %s exists" % [lvl.id, id])
+		check(lvl.waves.size() > 0 and int(lvl.goal.target) > 0, "%s has waves and tower hp" % lvl.id)
+	# gate multiplies fluffies that pass through it
+	var cfg := {"goal": {"target": 999}, "base_hp": 5, "time_limit": 60,
+		"gates": [{"op": "mul", "value": 3, "x": 84, "y": 150, "w": 40}], "walls": [], "waves": []}
+	var sim := TowerSim.new(cfg, 5)
+	sim.set_launcher(84)
+	sim._spawn_unit(Vector2(84, 200), false, {})
+	for i in 90:
+		sim.step(1.0 / 60.0)
+	check(sim.units.size() == 3, "x3 gate turns 1 fluffy into 3 (got %d)" % sim.units.size())
+	# fluffies reach the tower and damage it; blobs reaching the base hurt it
+	for i in 400:
+		sim.step(1.0 / 60.0)
+	check(sim.tower_damage == 3, "3 fluffies deal 3 damage to the tower")
+	var cfg2 := {"goal": {"target": 999}, "base_hp": 2, "time_limit": 60, "gates": [], "walls": [],
+		"waves": [{"t": 0.0, "n": 3, "big": 0}]}
+	var sim2 := TowerSim.new(cfg2, 6)
+	while sim2.state == "play":
+		sim2.step(1.0 / 60.0)
+	check(sim2.state == "lost" and sim2.base_hp == 0, "blobs break an undefended base")
+	# walls absorb fluffies
+	var cfg3 := cfg.duplicate(true)
+	cfg3.gates = []
+	cfg3.walls = [{"x": 84, "y": 120, "w": 40}]
+	var sim3 := TowerSim.new(cfg3, 7)
+	sim3._spawn_unit(Vector2(84, 200), false, {})
+	for i in 200:
+		sim3.step(1.0 / 60.0)
+	check(sim3.units.is_empty() and sim3.tower_damage == 0, "wall absorbs a fluffy")
+	# level 1 is winnable by a simple player who follows the best gate
+	var sim4 := TowerSim.new(levels[0], 11)
+	sim4.holding = true
+	while sim4.state == "play":
+		sim4.set_launcher(move_toward(sim4.launcher_x, sim4.suggest_x(), 3.0))
+		sim4.step(1.0 / 60.0)
+	check(sim4.state == "won", "tower level 1 is winnable")
 	data.free()
