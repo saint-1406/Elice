@@ -1,0 +1,174 @@
+{
+  "items": [
+    {
+      "id": "beanie",
+      "slot": "head",
+      "name": "Вязаная шапка",
+      "sprite": "res://assets/items/beanie.png",
+      "hides_hair": [
+        "top"
+      ],
+      "starter": true,
+      "rarity": "base",
+      "icon": "res://assets/icons/beanie.png"
+    },
+    {
+      "id": "cat_ears",
+      "slot": "head",
+      "name": "Кошачьи ушки",
+      "sprite": "res://assets/items/cat_ears.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/cat_ears.png"
+    },
+    {
+      "id": "wizard_hat",
+      "slot": "head",
+      "name": "Шляпа волшебника",
+      "sprite": "res://assets/items/wizard_hat.png",
+      "hides_hair": [
+        "top"
+      ],
+      "starter": false,
+      "rarity": "rare",
+      "icon": "res://assets/icons/wizard_hat.png"
+    },
+    {
+      "id": "knight_helmet",
+      "slot": "head",
+      "name": "Рыцарский шлем",
+      "sprite": "res://assets/items/knight_helmet.png",
+      "hides_hair": [
+        "top",
+        "front",
+        "back"
+      ],
+      "starter": false,
+      "rarity": "rare",
+      "icon": "res://assets/icons/knight_helmet.png"
+    },
+    {
+      "id": "short_jacket",
+      "slot": "top",
+      "name": "Короткая куртка",
+      "sprite": "res://assets/items/short_jacket.png",
+      "hides_hair": [],
+      "starter": true,
+      "rarity": "base",
+      "icon": "res://assets/icons/short_jacket.png"
+    },
+    {
+      "id": "hoodie",
+      "slot": "top",
+      "name": "Худи с капюшоном",
+      "sprite": "res://assets/items/hoodie.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/hoodie.png",
+      "sprite_back": "res://assets/items/hoodie_back.png"
+    },
+    {
+      "id": "puffer_jacket",
+      "slot": "top",
+      "name": "Дутая куртка",
+      "sprite": "res://assets/items/puffer_jacket.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "rare",
+      "icon": "res://assets/icons/puffer_jacket.png"
+    },
+    {
+      "id": "knight_tunic",
+      "slot": "top",
+      "name": "Туника с плащом",
+      "sprite": "res://assets/items/knight_tunic.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "rare",
+      "icon": "res://assets/icons/knight_tunic.png",
+      "sprite_back": "res://assets/items/knight_tunic_back.png"
+    },
+    {
+      "id": "wide_trousers",
+      "slot": "bottom",
+      "name": "Широкие брюки",
+      "sprite": "res://assets/items/wide_trousers.png",
+      "hides_hair": [],
+      "starter": true,
+      "rarity": "base",
+      "icon": "res://assets/icons/wide_trousers.png"
+    },
+    {
+      "id": "pleated_skirt",
+      "slot": "bottom",
+      "name": "Юбка в складку",
+      "sprite": "res://assets/items/pleated_skirt.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/pleated_skirt.png"
+    },
+    {
+      "id": "denim_shorts",
+      "slot": "bottom",
+      "name": "Джинсовые шорты",
+      "sprite": "res://assets/items/denim_shorts.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/denim_shorts.png"
+    },
+    {
+      "id": "long_skirt",
+      "slot": "bottom",
+      "name": "Длинная юбка",
+      "sprite": "res://assets/items/long_skirt.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/long_skirt.png"
+    },
+    {
+      "id": "boots",
+      "slot": "shoes",
+      "name": "Ботинки",
+      "sprite": "res://assets/items/boots.png",
+      "hides_hair": [],
+      "starter": true,
+      "rarity": "base",
+      "icon": "res://assets/icons/boots.png"
+    },
+    {
+      "id": "sneakers",
+      "slot": "shoes",
+      "name": "Кеды",
+      "sprite": "res://assets/items/sneakers.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/sneakers.png"
+    },
+    {
+      "id": "rain_boots",
+      "slot": "shoes",
+      "name": "Резиновые сапоги",
+      "sprite": "res://assets/items/rain_boots.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "common",
+      "icon": "res://assets/icons/rain_boots.png"
+    },
+    {
+      "id": "roller_skates",
+      "slot": "shoes",
+      "name": "Ролики",
+      "sprite": "res://assets/items/roller_skates.png",
+      "hides_hair": [],
+      "starter": false,
+      "rarity": "rare",
+      "icon": "res://assets/icons/roller_skates.png"
+    }
+  ]
+}

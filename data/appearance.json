@@ -1,0 +1,68 @@
+{
+  "skins": [
+    {
+      "id": 0,
+      "color": "#fad4ba"
+    },
+    {
+      "id": 1,
+      "color": "#f0c096"
+    },
+    {
+      "id": 2,
+      "color": "#d69e6e"
+    },
+    {
+      "id": 3,
+      "color": "#9e6846"
+    },
+    {
+      "id": 4,
+      "color": "#6a4430"
+    }
+  ],
+  "hair_styles": [
+    {
+      "id": "bob",
+      "name": "Каре"
+    },
+    {
+      "id": "long",
+      "name": "Длинные"
+    },
+    {
+      "id": "spiky",
+      "name": "Ёжик"
+    },
+    {
+      "id": "buns",
+      "name": "Пучки"
+    }
+  ],
+  "hair_colors": [
+    {
+      "id": "black",
+      "color": "#36344a"
+    },
+    {
+      "id": "brown",
+      "color": "#7c5034"
+    },
+    {
+      "id": "blonde",
+      "color": "#f0ca68"
+    },
+    {
+      "id": "ginger",
+      "color": "#de6832"
+    },
+    {
+      "id": "pink",
+      "color": "#ee84b6"
+    },
+    {
+      "id": "blue",
+      "color": "#528ee6"
+    }
+  ]
+}

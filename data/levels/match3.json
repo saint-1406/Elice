@@ -1,0 +1,39 @@
+{
+  "levels": [
+    {
+      "id": "m3_1",
+      "name": "Уровень 1",
+      "goal": {"type": "score", "target": 500},
+      "moves": 20,
+      "reward": {"xp": 40, "drop_chance": 0.5, "items": ["cat_ears", "sneakers", "denim_shorts"]}
+    },
+    {
+      "id": "m3_2",
+      "name": "Уровень 2",
+      "goal": {"type": "score", "target": 800},
+      "moves": 20,
+      "reward": {"xp": 50, "drop_chance": 0.5, "items": ["hoodie", "pleated_skirt", "rain_boots"]}
+    },
+    {
+      "id": "m3_3",
+      "name": "Уровень 3",
+      "goal": {"type": "score", "target": 1150},
+      "moves": 22,
+      "reward": {"xp": 65, "drop_chance": 0.5, "items": ["wizard_hat", "puffer_jacket", "roller_skates"]}
+    },
+    {
+      "id": "m3_4",
+      "name": "Уровень 4",
+      "goal": {"type": "score", "target": 1500},
+      "moves": 22,
+      "reward": {"xp": 80, "drop_chance": 0.5, "items": ["knight_helmet", "knight_tunic", "long_skirt"]}
+    },
+    {
+      "id": "m3_5",
+      "name": "Уровень 5",
+      "goal": {"type": "score", "target": 2000},
+      "moves": 24,
+      "reward": {"xp": 100, "drop_chance": 0.6, "items": ["cat_ears", "sneakers", "denim_shorts", "hoodie", "pleated_skirt", "rain_boots", "wizard_hat", "puffer_jacket", "roller_skates", "knight_helmet", "knight_tunic", "long_skirt"]}
+    }
+  ]
+}

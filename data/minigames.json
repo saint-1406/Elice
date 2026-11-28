@@ -1,0 +1,12 @@
+{
+  "minigames": [
+    {
+      "id": "match3",
+      "title": "Три в ряд",
+      "description": "Меняй соседние фишки и собирай ряды из трёх и больше.",
+      "scene": "res://minigames/match3/match3_game.tscn",
+      "levels": "res://data/levels/match3.json",
+      "icon": "res://assets/tiles/tile_3.png"
+    }
+  ]
+}
