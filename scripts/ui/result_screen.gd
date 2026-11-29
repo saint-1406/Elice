@@ -20,7 +20,7 @@ func _ready() -> void:
 
 	col.add_child(UI.label("Победа!" if won else "Не получилось", 56, UI.GOOD if won else UI.BAD, HORIZONTAL_ALIGNMENT_CENTER))
 	var lvl_name: String = lvl.get("name", "")
-	if lvl.has("title"):
+	if String(lvl.get("title", "")) != "":
 		lvl_name += " «%s»" % lvl.title
 	col.add_child(UI.label("%s · %s" % [mg.get("title", ""), lvl_name], 26, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	var target := int(lvl.get("goal", {}).get("target", 0))
@@ -97,11 +97,12 @@ func _ready() -> void:
 	col.add_child(buttons)
 	if item_id != "":
 		_add(buttons, "Примерить", "try_on", true)
-	var has_next: bool = won and int(record.level_index) + 1 < GameData.get_levels(record.game_id).size()
+	var total: int = GameData.level_count(record.game_id)
+	var has_next: bool = won and (total < 0 or int(record.level_index) + 1 < total)
 	var row2 := UI.hbox(12)
 	buttons.add_child(row2)
 	if has_next:
-		_add(row2, "Следующий", "next", item_id == "")
+		_add(row2, "Уровень %d" % (int(record.level_index) + 2), "next", item_id == "")
 	_add(row2, "Ещё раз" if won else "Повторить", "retry", not won)
 	_add(row2, "К уровням", "levels", false)
 

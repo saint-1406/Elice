@@ -10,8 +10,9 @@ var item_order: Array[String] = []
 var skins: Array = []
 var hair_styles: Array = []
 var hair_colors: Array = []
-var minigames: Array = []           # registry entries (with "levels_data" loaded)
+var minigames: Array = []           # registry entries
 var _minigame_by_id: Dictionary = {}
+var _level_cache: Dictionary = {}   # "game:index" -> generated level
 
 
 func _init() -> void:
@@ -30,8 +31,14 @@ func load_all() -> void:
 	hair_colors = app.get("hair_colors", [])
 	minigames = []
 	_minigame_by_id.clear()
+	_level_cache.clear()
 	for mg in _read_json("res://data/minigames.json").get("minigames", []):
-		mg["levels_data"] = _read_json(mg.levels).get("levels", [])
+		# a game has either a fixed list ("levels") or a procedural generator
+		if mg.has("levels"):
+			mg["levels_data"] = _read_json(mg.levels).get("levels", [])
+		if mg.has("generator"):
+			mg["generator_script"] = load(mg.generator.script)
+			mg["generator_config"] = _read_json(mg.generator.config)
 		minigames.append(mg)
 		_minigame_by_id[mg.id] = mg
 
@@ -60,13 +67,33 @@ func get_minigame(id: String) -> Dictionary:
 	return _minigame_by_id.get(id, {})
 
 
+## Endless games generate level N on demand; there is always a next level.
+func is_endless(game_id: String) -> bool:
+	return get_minigame(game_id).has("generator")
+
+
+## Fixed level list (empty for endless games).
 func get_levels(game_id: String) -> Array:
 	return get_minigame(game_id).get("levels_data", [])
 
 
+func level_count(game_id: String) -> int:
+	return -1 if is_endless(game_id) else get_levels(game_id).size()
+
+
+## index is 0-based (level number = index + 1). Generated levels are cached and are
+## identical on every call and every device.
 func get_level(game_id: String, index: int) -> Dictionary:
+	if index < 0:
+		return {}
+	var mg := get_minigame(game_id)
+	if mg.has("generator"):
+		var key := "%s:%d" % [game_id, index]
+		if not _level_cache.has(key):
+			_level_cache[key] = mg.generator_script.make(index + 1, mg.generator_config)
+		return _level_cache[key]
 	var levels := get_levels(game_id)
-	if index < 0 or index >= levels.size():
+	if index >= levels.size():
 		return {}
 	return levels[index]
 

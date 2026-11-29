@@ -146,10 +146,15 @@ func is_level_completed(game_id: String, level_id: String) -> bool:
 
 
 func completed_count(game_id: String) -> int:
-	var n := 0
-	for lvl in data.get_levels(game_id):
-		if is_level_completed(game_id, lvl.id):
-			n += 1
+	return _game_state(game_id).wins.size()
+
+
+## The next level to play (0-based): the first one not unlocked past.
+func current_level(game_id: String) -> int:
+	var n := unlocked_count(game_id) - 1
+	var total: int = data.level_count(game_id)
+	if total > 0:
+		n = mini(n, total - 1)
 	return n
 
 
@@ -210,8 +215,8 @@ func submit_result(result: Dictionary) -> Dictionary:
 		record.first_win = int(gs.wins.get(lvl.id, 0)) == 0
 		gs.wins[lvl.id] = int(gs.wins.get(lvl.id, 0)) + 1
 		gs.best[lvl.id] = max(int(gs.best.get(lvl.id, 0)), score)
-		var levels_total: int = data.get_levels(game_id).size()
-		if idx + 1 < levels_total and int(gs.unlocked) < idx + 2:
+		var levels_total: int = data.level_count(game_id)   # -1 = endless
+		if (levels_total < 0 or idx + 1 < levels_total) and int(gs.unlocked) < idx + 2:
 			gs.unlocked = idx + 2
 			record.unlocked_next = true
 		record.level_after = level_info().level

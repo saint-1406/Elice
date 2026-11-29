@@ -5,16 +5,22 @@
       "title": "Три в ряд",
       "description": "Меняй соседние фишки и собирай ряды из трёх и больше.",
       "scene": "res://minigames/match3/match3_game.tscn",
-      "levels": "res://data/levels/match3.json",
-      "icon": "res://assets/tiles/tile_3.png"
+      "icon": "res://assets/tiles/tile_3.png",
+      "generator": {
+        "script": "res://minigames/match3/match3_levels.gd",
+        "config": "res://data/levels/match3_gen.json"
+      }
     },
     {
       "id": "tower",
       "title": "Пушистый штурм",
-      "description": "Веди пушку, проводи пушистиков через ворота-множители и сноси чернильную башню.",
+      "description": "Веди пушку, проводи человечков через ворота-множители и сноси башни клякс.",
       "scene": "res://minigames/tower/tower_game.tscn",
-      "levels": "res://data/levels/tower.json",
-      "icon": "res://assets/tower/icon.png"
+      "icon": "res://assets/tower/icon.png",
+      "generator": {
+        "script": "res://minigames/tower/tower_levels.gd",
+        "config": "res://data/levels/tower_gen.json"
+      }
     }
   ]
 }

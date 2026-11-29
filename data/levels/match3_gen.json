@@ -1,0 +1,18 @@
+{
+  "id_prefix": "m3_",
+  "points_per_move": {"start": 25, "step": 3.0, "max": 76},
+  "moves": [20, 22, 18, 24],
+  "boss_every": 5,
+  "boss": {"moves_bonus": 4, "ppm_bonus": 0.08, "xp_bonus": 0.5},
+  "reward": {
+    "xp_base": 40, "xp_per_level": 6, "xp_max": 220,
+    "drop_chance": 0.5, "boss_drop_chance": 0.7,
+    "pools": [
+      {"from_level": 1, "items": ["cat_ears", "sneakers", "denim_shorts"]},
+      {"from_level": 3, "items": ["hoodie", "pleated_skirt", "rain_boots"]},
+      {"from_level": 5, "items": ["wizard_hat", "puffer_jacket", "roller_skates"]},
+      {"from_level": 8, "items": ["knight_helmet", "knight_tunic", "long_skirt"]},
+      {"from_level": 12, "items": ["crown", "sailor_top", "tutu", "bunny_slippers"]}
+    ]
+  }
+}

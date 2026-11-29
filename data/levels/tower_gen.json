@@ -1,0 +1,77 @@
+{
+  "id_prefix": "tw_",
+  "target_time": {
+    "start": 26,
+    "step": 2.5,
+    "max": 70
+  },
+  "efficiency": 0.8,
+  "time_limit": {
+    "start": 80,
+    "step": 3,
+    "max": 130
+  },
+  "base_hp": {
+    "start": 12,
+    "step": -0.25,
+    "min": 8
+  },
+  "two_towers_from": 4,
+  "boss_every": 5,
+  "reward": {
+    "xp_base": 40,
+    "xp_per_level": 7,
+    "xp_max": 240,
+    "drop_chance": 0.5,
+    "boss_drop_chance": 0.7,
+    "pools": [
+      {
+        "from_level": 1,
+        "items": [
+          "sailor_top",
+          "tutu",
+          "cat_ears"
+        ]
+      },
+      {
+        "from_level": 3,
+        "items": [
+          "bunny_slippers",
+          "crown",
+          "sneakers"
+        ]
+      },
+      {
+        "from_level": 5,
+        "items": [
+          "hoodie",
+          "pleated_skirt",
+          "rain_boots",
+          "denim_shorts"
+        ]
+      },
+      {
+        "from_level": 8,
+        "items": [
+          "wizard_hat",
+          "puffer_jacket",
+          "roller_skates"
+        ]
+      },
+      {
+        "from_level": 12,
+        "items": [
+          "knight_helmet",
+          "knight_tunic",
+          "long_skirt"
+        ]
+      }
+    ]
+  },
+  "dps_cap": 130,
+  "hp_scale": {
+    "start": 1.15,
+    "step": 0.11,
+    "max": 1.6
+  }
+}

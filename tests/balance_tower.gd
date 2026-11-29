@@ -3,18 +3,27 @@ extends SceneTree
 ## (follows the best gate, uses charge) and a "lazy" bot (stands in the centre).
 ##   godot --headless --path . -s tests/balance_tower.gd
 
-const SEEDS := 4
+const SEEDS := 3
 
 
 func _init() -> void:
 	var data: Node = load("res://scripts/autoload/game_data.gd").new()
-	var levels: Array = data.get_levels("tower")
+	var count := 30
+	var from := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--levels="):
+			count = int(a.get_slice("=", 1))
+		elif a.begins_with("--from="):
+			from = int(a.get_slice("=", 1))
+	var levels: Array = []
+	for i in range(from - 1, count):
+		levels.append(data.get_level("tower", i))
 	print("level            smart win  avg t   base left | lazy win")
 	for i in levels.size():
 		var lvl: Dictionary = levels[i]
 		var s := _run(lvl, true)
 		var l := _run(lvl, false)
-		print("%2d %-18s %d/%d   %5.1f   %4.1f  dps %4.1f | %d/%d" % [i + 1, lvl.title, s.wins, SEEDS, s.t, s.base, s.dps, l.wins, SEEDS])
+		print("%2d %-18s %dT %d/%d   %5.1f   %4.1f  dps %4.1f | %d/%d" % [i + from, lvl.title.left(18), lvl.towers.size(), s.wins, SEEDS, s.t, s.base, s.dps, l.wins, SEEDS])
 	data.free()
 	quit()
 

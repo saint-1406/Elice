@@ -46,10 +46,10 @@ func refresh() -> void:
 		return
 	var mg := GameData.get_minigame(selected)
 	_about.text = mg.description
-	_levels.add_child(UI.label("%s · уровни" % mg.title, 32))
-	var levels := GameData.get_levels(selected)
-	for i in levels.size():
-		_levels.add_child(_level_row(i, levels[i]))
+	_levels.add_child(_next_level_card(selected))
+	var replay := _replay_row(selected)
+	if replay:
+		_levels.add_child(replay)
 
 
 func _game_card(mg: Dictionary) -> Control:
@@ -66,9 +66,11 @@ func _game_card(mg: Dictionary) -> Control:
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
 	v.add_child(UI.label(mg.title, 28, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
-	var done := Progress.completed_count(mg.id)
-	var total: int = mg.levels_data.size()
-	v.add_child(UI.label("Пройдено %d из %d" % [done, total], 22, UI.ACCENT if on else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var total: int = GameData.level_count(mg.id)
+	var line := "Уровень %d" % (Progress.current_level(mg.id) + 1)
+	if total > 0:
+		line = "Пройдено %d из %d" % [Progress.completed_count(mg.id), total]
+	v.add_child(UI.label(line, 22, UI.ACCENT if on else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	for c in [v] + v.get_children():
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.get_parent().mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -79,49 +81,51 @@ func _game_card(mg: Dictionary) -> Control:
 	return b
 
 
-func _level_row(i: int, lvl: Dictionary) -> Control:
-	var unlocked := Progress.is_level_unlocked(selected, i)
-	var completed := Progress.is_level_completed(selected, lvl.id)
-	var b := Button.new()
-	b.custom_minimum_size.y = 120
-	b.disabled = not unlocked
-	var border := UI.GOOD if completed else (UI.ACCENT if unlocked else UI.LINE)
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(st, UI.box(UI.CARD if unlocked else Color("ebe6ef"), 22, 3, border, 16))
-	var h := UI.hbox(16)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(UI.full_rect(UI.margin(h, 22, 10, 22, 10)))
-	var num := UI.label(str(i + 1), 44, UI.ACCENT if unlocked else UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	num.custom_minimum_size.x = 56
-	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	h.add_child(num)
-	var v := UI.vbox(2)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(v)
-	var goal: Dictionary = lvl.goal
-	var line: String = lvl.get("subtitle", "")
-	if line == "":
-		line = "%d очков за %d ходов" % [int(goal.target), int(lvl.get("moves", 0))]
-	v.add_child(UI.label(line, 26, UI.TEXT if unlocked else UI.MUTED))
-	var rw: Dictionary = lvl.reward
-	v.add_child(UI.label("+%d опыта · шанс вещи %d%%" % [int(rw.xp), roundi(float(rw.drop_chance) * 100.0)], 22, UI.MUTED))
-	var status := ""
-	var status_color := UI.MUTED
-	if not unlocked:
-		status = "закрыт"
-	elif completed:
-		status = "✓ %d" % Progress.best_score(selected, lvl.id) if goal.get("type", "") == "score" else "✓"
-		status_color = UI.GOOD
-	else:
-		status = "играть"
-		status_color = UI.ACCENT
-	var s := UI.label(status, 26, status_color, HORIZONTAL_ALIGNMENT_RIGHT)
-	s.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	s.autowrap_mode = TextServer.AUTOWRAP_OFF
-	h.add_child(s)
-	for c in v.get_children() + [num, s]:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.pressed.connect(func(): main.start_level(selected, i))
-	return b
+## The single "next level" card: levels go on forever, each new one is generated.
+func _next_level_card(game_id: String) -> Control:
+	var idx := Progress.current_level(game_id)
+	var lvl := GameData.get_level(game_id, idx)
+	var card := UI.card(UI.CARD, 26, 22)
+	var v := UI.vbox(10)
+	card.add_child(v)
+	var head := UI.hbox()
+	v.add_child(head)
+	var num := UI.label("Уровень %d" % (idx + 1), 44, UI.ACCENT_DARK)
+	num.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(num)
+	if lvl.get("boss", false):
+		var tag := UI.label("испытание", 24, UI.WARM, HORIZONTAL_ALIGNMENT_RIGHT)
+		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		head.add_child(tag)
+	v.add_child(UI.label(lvl.get("subtitle", ""), 26))
+	var rw: Dictionary = lvl.get("reward", {})
+	v.add_child(UI.label("+%d опыта · шанс вещи %d%%" % [int(rw.get("xp", 0)), roundi(float(rw.get("drop_chance", 0.5)) * 100.0)], 22, UI.MUTED))
+	var play := UI.button("Играть", true, 100)
+	play.add_theme_font_size_override("font_size", 34)
+	play.pressed.connect(func(): main.start_level(game_id, idx))
+	v.add_child(play)
+	var done := Progress.completed_count(game_id)
+	v.add_child(UI.label("Пройдено уровней: %d" % done if done > 0 else "Каждый следующий уровень создаётся заново и чуть сложнее предыдущего.", 22, UI.MUTED))
+	return card
+
+
+## Recently beaten levels can be replayed.
+func _replay_row(game_id: String) -> Control:
+	var idx := Progress.current_level(game_id)
+	if idx <= 0:
+		return null
+	var box := UI.vbox(8)
+	box.add_child(UI.label("Переиграть", 26, UI.MUTED))
+	var row := UI.hbox(10)
+	box.add_child(row)
+	for i in range(maxi(0, idx - 5), idx):
+		var lvl := GameData.get_level(game_id, i)
+		var b := UI.button(str(i + 1), false, 76)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = lvl.get("subtitle", "")
+		if Progress.is_level_completed(game_id, lvl.id):
+			b.add_theme_color_override("font_color", UI.GOOD)
+		b.pressed.connect(func(): main.start_level(game_id, i))
+		row.add_child(b)
+	return box

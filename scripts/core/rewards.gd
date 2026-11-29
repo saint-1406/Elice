@@ -46,3 +46,37 @@ static func roll(level_cfg: Dictionary, owned: Array, rng: RandomNumberGenerator
 		"drop_hit": hit,
 		"pool_exhausted": candidates.is_empty(),
 	}
+
+
+## Reward block for procedurally generated level `n` (1-based) from a generator config:
+## {xp_base, xp_per_level, xp_max, drop_chance, boss_drop_chance, pools: [{from_level, items}]}.
+## Every pool unlocked by level n is offered; Rewards.roll() then prefers unowned items.
+static func level_reward(rcfg: Dictionary, n: int, boss := false, xp_mult := 1.0) -> Dictionary:
+	var xp := mini(int(rcfg.get("xp_base", 40)) + int(rcfg.get("xp_per_level", 5)) * (n - 1), int(rcfg.get("xp_max", 200)))
+	var items: Array = []
+	for pool in rcfg.get("pools", []):
+		if n >= int(pool.get("from_level", 1)):
+			for id in pool.get("items", []):
+				if not items.has(id):
+					items.append(id)
+	return {
+		"xp": int(round(xp * xp_mult)),
+		"drop_chance": float(rcfg.get("boss_drop_chance", 0.7) if boss else rcfg.get("drop_chance", DEFAULT_DROP_CHANCE)),
+		"items": items,
+	}
+
+
+## Stable per-level RNG so level N is always the same level.
+static func level_rng(game_id: String, n: int) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%s:%d:elice" % [game_id, n])
+	return r
+
+
+static func curve(c: Dictionary, n: int) -> float:
+	var v := float(c.get("start", 0)) + float(c.get("step", 0)) * (n - 1)
+	if c.has("max"):
+		v = minf(v, float(c.max))
+	if c.has("min"):
+		v = maxf(v, float(c.min))
+	return v

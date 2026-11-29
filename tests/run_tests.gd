@@ -80,6 +80,7 @@ func test_progress() -> void:
 	check(rec.item in ["cat_ears", "sneakers", "denim_shorts"], "item from level pool")
 	check(p.owns(rec.item), "item in wardrobe")
 	check(p.is_level_unlocked("match3", 1), "next level unlocked")
+	check(p.current_level("match3") == 1, "next level is level 2")
 	var xp_after: int = p.get_xp()
 	var inv_after: int = p.state.inventory.size()
 
@@ -140,12 +141,42 @@ func test_progress() -> void:
 
 func test_tower() -> void:
 	var data: Node = load("res://scripts/autoload/game_data.gd").new()
-	var levels: Array = data.get_levels("tower")
-	check(levels.size() >= 10 and levels.size() <= 15, "tower has 10-15 levels")
+	var levels: Array = []
+	for i in 30:
+		levels.append(data.get_level("tower", i))
+	check(data.is_endless("tower") and data.is_endless("match3"), "both games are endless")
+	check(JSON.stringify(data.get_level("tower", 7)) == JSON.stringify(TowerLevels.make(8, data.get_minigame("tower").generator_config)), "tower level 8 is deterministic")
+	var two := 0
+	for lvl in levels:
+		two += 1 if lvl.towers.size() == 2 else 0
+		check(lvl.gates.size() >= 1 and int(lvl.time_limit) >= 80, "%s has gates and time" % lvl.id)
+	check(two > 3, "some generated levels have two towers")
+	var prev_target := 0
+	for i in 40:
+		var m: Dictionary = data.get_level("match3", i)
+		check(int(m.goal.target) > 0 and int(m.moves) >= 18 and not m.reward.items.is_empty(), "%s is valid" % m.id)
+		if not m.boss and i < 15:
+			check(int(m.goal.target) / int(m.moves) >= prev_target - 6, "%s difficulty does not drop" % m.id)
+			prev_target = int(m.goal.target) / int(m.moves)
 	for lvl in levels:
 		for id in lvl.reward.items:
 			check(not data.get_item(id).is_empty(), "%s: reward item %s exists" % [lvl.id, id])
 		check(lvl.waves.size() > 0 and int(lvl.goal.target) > 0, "%s has waves and tower hp" % lvl.id)
+	# two towers: units split to the nearest one, both must fall to win
+	var cfg2t := {"goal": {"target": 4}, "towers": [{"x": 50, "hp": 2}, {"x": 118, "hp": 2}], "base_hp": 5,
+		"time_limit": 60, "gates": [], "walls": [], "waves": []}
+	var s2t := TowerSim.new(cfg2t, 9)
+	s2t.holding = true
+	s2t.set_launcher(50)
+	var guard := 0
+	while s2t.towers[0].hp > 0 and guard < 1200:
+		s2t.step(1.0 / 60.0)
+		guard += 1
+	check(s2t.towers[0].hp == 0 and s2t.towers[1].hp > 0 and s2t.state == "play", "left tower falls first, game continues")
+	s2t.set_launcher(118)
+	while s2t.state == "play":
+		s2t.step(1.0 / 60.0)
+	check(s2t.state == "won", "both towers destroyed = win")
 	# gate multiplies fluffies that pass through it
 	var cfg := {"goal": {"target": 999}, "base_hp": 5, "time_limit": 60,
 		"gates": [{"op": "mul", "value": 3, "x": 84, "y": 150, "w": 40}], "walls": [], "waves": []}

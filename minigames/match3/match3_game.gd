@@ -26,8 +26,10 @@ var _selected := -1
 var _press_cell := -1
 var _press_pos := Vector2.ZERO
 var _sprites: Array = []          # index -> Sprite2D
-var _cell := 90.0                 # local size of one cell
-var _tile_scale := 5.0
+## Tiles live in "tile space" (one cell = TILE_PX units) inside _tiles, and only _tiles is
+## scaled to the screen. Layout changes (rotation, late resize) never fight running tweens.
+var _cell := float(TILE_PX)       # cell size in tile space
+var _tile_scale := 5.0            # tile space -> area local
 
 var _area: Control
 var _tiles: Node2D
@@ -60,7 +62,7 @@ func _ready() -> void:
 	hud.add_child(hv)
 	var top := UI.hbox()
 	hv.add_child(top)
-	var title := UI.label("Три в ряд · %s" % level.get("name", ""), 30)
+	var title := UI.label("Три в ряд · %s%s" % [level.get("name", ""), " · испытание" if level.get("boss", false) else ""], 30)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	var exit := UI.button("Выйти", false, 64)
@@ -108,10 +110,13 @@ func _ready() -> void:
 	_hint_timer.timeout.connect(_show_hint)
 	add_child(_hint_timer)
 
-	board = Match3Board.new()
-	board.fill_initial()
+	board = Match3Board.new(7, 7, 5, int(level.get("board_seed", 0)))
+	board.fill_initial()      # the starting board is part of the level...
+	board.rng.randomize()     # ...refills stay random
 	_update_hud()
 	await get_tree().process_frame
+	while _area.size.x < 10.0 or _area.size.y < 10.0:
+		await get_tree().process_frame
 	_layout()
 	_spawn_all()
 	_hint_timer.start()
@@ -126,19 +131,18 @@ func _layout() -> void:
 	var avail: float = minf(_area.size.x, _area.size.y)
 	var k := maxi(1, int(floor(avail * phys / board.width / TILE_PX)))
 	_tile_scale = k / phys
-	_cell = TILE_PX * _tile_scale
-	var full := _cell * board.width
-	var origin := Vector2((_area.size.x - full) * 0.5, (_area.size.y - _cell * board.height) * 0.5)
+	var sc := _screen_cell()
+	var origin := Vector2((_area.size.x - sc * board.width) * 0.5, (_area.size.y - sc * board.height) * 0.5)
 	origin = xf.affine_inverse() * (xf * origin).round()
 	_tiles.position = origin
-	for i in _sprites.size():
-		var s: Sprite2D = _sprites[i]
-		if s:
-			s.scale = Vector2.ONE * _tile_scale
-			s.position = _cell_center(i)
+	_tiles.scale = Vector2.ONE * _tile_scale
 	_banner.size = Vector2(_area.size.x, 60)
 	_banner.position = Vector2(0, _area.size.y * 0.5 - 30)
 	_area.queue_redraw()
+
+
+func _screen_cell() -> float:
+	return TILE_PX * _tile_scale
 
 
 func _cell_center(i: int) -> Vector2:
@@ -148,21 +152,21 @@ func _cell_center(i: int) -> Vector2:
 
 func _draw_area() -> void:
 	var o := _tiles.position
+	var sc := _screen_cell()
 	for y in board.height:
 		for x in board.width:
 			var c := Color(1, 1, 1, 0.55) if (x + y) % 2 == 0 else Color(1, 1, 1, 0.32)
-			_area.draw_rect(Rect2(o + Vector2(x, y) * _cell, Vector2.ONE * _cell), c)
+			_area.draw_rect(Rect2(o + Vector2(x, y) * sc, Vector2.ONE * sc), c)
 	if _selected >= 0:
 		var p := board.pos(_selected)
-		_area.draw_rect(Rect2(o + Vector2(p) * _cell, Vector2.ONE * _cell), Color(UI.WARM, 0.85))
-		_area.draw_rect(Rect2(o + Vector2(p) * _cell, Vector2.ONE * _cell), Color(UI.ACCENT_DARK), false, 4.0)
+		_area.draw_rect(Rect2(o + Vector2(p) * sc, Vector2.ONE * sc), Color(UI.WARM, 0.85))
+		_area.draw_rect(Rect2(o + Vector2(p) * sc, Vector2.ONE * sc), Color(UI.ACCENT_DARK), false, 4.0)
 
 
 func _make_sprite(kind: int) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = CharacterView.tex("res://assets/tiles/tile_%d.png" % kind)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	s.scale = Vector2.ONE * _tile_scale
 	_tiles.add_child(s)
 	return s
 
@@ -191,7 +195,7 @@ func _update_hud() -> void:
 
 # ------------------------------------------------------------------ input
 func _cell_at(local: Vector2) -> int:
-	var p := (local - _tiles.position) / _cell
+	var p := (local - _tiles.position) / _screen_cell()
 	if p.x < 0 or p.y < 0 or p.x >= board.width or p.y >= board.height:
 		return -1
 	return board.idx(int(p.x), int(p.y))
@@ -210,7 +214,7 @@ func _on_area_input(ev: InputEvent) -> void:
 			_press_cell = -1
 	elif ev is InputEventMouseMotion and _press_cell >= 0:
 		var d: Vector2 = ev.position - _press_pos
-		if d.length() > _cell * 0.35:
+		if d.length() > _screen_cell() * 0.35:
 			var p := board.pos(_press_cell)
 			var dir := Vector2i(signi(int(d.x)), 0) if absf(d.x) > absf(d.y) else Vector2i(0, signi(int(d.y)))
 			var q := p + dir
@@ -344,7 +348,7 @@ func _popup_score(amount: int, cells: Array, chain: int) -> void:
 	l.add_theme_color_override("font_outline_color", Color.WHITE)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.size = Vector2(200, 50)
-	l.position = _tiles.position + c - Vector2(100, 25)
+	l.position = _tiles.position + c * _tile_scale - Vector2(100, 25)
 	_area.add_child(l)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(l, "position:y", l.position.y - 70, 0.7)

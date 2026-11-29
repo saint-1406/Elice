@@ -11,8 +11,8 @@ extends RefCounted
 const FIELD := Vector2(168, 240)
 const LAUNCHER_Y := 226.0
 const BASE_Y := 236.0
-const TOWER_RECT := Rect2(60, 2, 48, 38)
-const TOWER_GATE := Vector2(84, 40)
+const TOWER_W := 40.0
+const TOWER_BOTTOM := 40.0          # towers stand on y in [4, 40]
 const STEER_Y := 62.0
 const UNIT_SPEED := 62.0
 const BIG_SPEED := 40.0
@@ -30,7 +30,8 @@ var launcher_x := 84.0
 var holding := false
 var charge := 0
 var fire_timer := 0.0
-var tower_hp := 0
+var towers: Array = []   # {id, x, hp, max, rect: Rect2, gate: Vector2}
+var tower_hp := 0        # sum over towers (HUD and result)
 var tower_max := 0
 var base_hp := 0
 var base_max := 0
@@ -55,8 +56,17 @@ func _init(level_cfg: Dictionary, seed_value := 0) -> void:
 	else:
 		rng.randomize()
 	var g: Dictionary = level.get("goal", {})
-	tower_hp = int(g.get("target", 50))
-	tower_max = tower_hp
+	var tlist: Array = level.get("towers", [])
+	if tlist.is_empty():
+		tlist = [{"x": 84, "hp": int(g.get("target", 50))}]
+	for td in tlist:
+		var x := float(td.x)
+		towers.append({
+			"id": towers.size(), "x": x, "hp": int(td.hp), "max": int(td.hp),
+			"rect": Rect2(x - TOWER_W * 0.5, 4, TOWER_W, TOWER_BOTTOM - 4),
+			"gate": Vector2(x, TOWER_BOTTOM),
+		})
+	_sum_towers()
 	base_hp = int(level.get("base_hp", 10))
 	base_max = base_hp
 	time_limit = float(level.get("time_limit", 90))
@@ -75,6 +85,41 @@ func _init(level_cfg: Dictionary, seed_value := 0) -> void:
 		})
 	waves = level.get("waves", []).duplicate()
 	waves.sort_custom(func(a, b): return float(a.t) < float(b.t))
+
+
+var _ids := 0
+
+
+func _next_id() -> int:
+	_ids += 1
+	return _ids
+
+
+func _sum_towers() -> void:
+	tower_hp = 0
+	tower_max = 0
+	for t in towers:
+		tower_hp += maxi(0, int(t.hp))
+		tower_max += int(t.max)
+
+
+func alive_towers() -> Array:
+	return towers.filter(func(t): return t.hp > 0)
+
+
+func nearest_tower(x: float) -> Dictionary:
+	var best: Dictionary = {}
+	for t in towers:
+		if t.hp > 0 and (best.is_empty() or absf(t.x - x) < absf(best.x - x)):
+			best = t
+	return best
+
+
+func _spawn_gate() -> Vector2:
+	var alive := alive_towers()
+	if alive.is_empty():
+		return Vector2(84, TOWER_BOTTOM)
+	return alive[rng.randi_range(0, alive.size() - 1)].gate
 
 
 func set_launcher(x: float) -> void:
@@ -112,6 +157,7 @@ func step(dt: float) -> void:
 	_move_units(dt)
 	_move_enemies(dt)
 	_fight()
+	_sum_towers()
 	if tower_hp <= 0:
 		tower_hp = 0
 		state = "won"
@@ -154,7 +200,8 @@ func _spawn_enemies() -> void:
 	for s in _spawn_queue:
 		if s.at <= time and enemies.size() < MAX_ENEMIES:
 			enemies.append({
-				"p": TOWER_GATE + Vector2(rng.randf_range(-10, 10), rng.randf_range(0, 4)),
+				"p": _spawn_gate() + Vector2(rng.randf_range(-9, 9), rng.randf_range(0, 4)),
+				"id": _next_id(),
 				"hp": 12 if s.big else 1, "big": s.big,
 			})
 		else:
@@ -165,7 +212,7 @@ func _spawn_enemies() -> void:
 func _spawn_unit(p: Vector2, big: bool, seen: Dictionary) -> bool:
 	if units.size() >= MAX_UNITS:
 		return false
-	units.append({"p": p, "hp": 8 if big else 1, "big": big, "seen": seen.duplicate(), "prev_y": p.y})
+	units.append({"p": p, "hp": 8 if big else 1, "big": big, "seen": seen.duplicate(), "prev_y": p.y, "id": _next_id()})
 	return true
 
 
@@ -178,7 +225,9 @@ func _move_units(dt: float) -> void:
 		var p: Vector2 = u.p
 		var dir := Vector2(0, -1)
 		if p.y < STEER_Y:
-			dir = (Vector2(TOWER_GATE.x, TOWER_RECT.end.y - 6) - p).normalized()
+			var t := nearest_tower(p.x)
+			if not t.is_empty():
+				dir = (Vector2(t.x, TOWER_BOTTOM - 6) - p).normalized()
 		u.prev_y = p.y
 		p += dir * speed * dt
 		p.x = clampf(p.x, 3, FIELD.x - 3)
@@ -206,12 +255,17 @@ func _move_units(dt: float) -> void:
 					events.append({"kind": "splat", "p": p})
 				else:
 					u.p.y = w.y + w.h * 0.5 + 1
-		if u.hp > 0 and TOWER_RECT.grow(-2).has_point(p):
-			var dmg := 8 if u.big else 1
-			tower_hp -= dmg
-			tower_damage += dmg
-			u.hp = 0
-			events.append({"kind": "tower_hit", "p": p})
+		if u.hp > 0:
+			for t in towers:
+				if t.hp > 0 and t.rect.grow(-2).has_point(p):
+					var dmg := mini(8 if u.big else 1, int(t.hp))
+					t.hp -= dmg
+					tower_damage += dmg
+					u.hp = 0
+					events.append({"kind": "tower_hit", "p": p, "tower": t.id})
+					if t.hp <= 0:
+						events.append({"kind": "tower_down", "p": t.gate, "tower": t.id})
+					break
 		if p.y < -4:
 			u.hp = 0
 	for b in born:
@@ -263,6 +317,16 @@ func _fight() -> void:
 ## Best x for the launcher right now: the column whose gates multiply the most and that
 ## no ink wall crosses (used by tests and QA autoplay).
 func suggest_x() -> float:
+	# defend first: blobs close to the base are met head-on
+	var threat_x := 0.0
+	var threat_w := 0.0
+	for e in enemies:
+		if e.p.y > 150.0:
+			var w: float = (e.p.y - 150.0) * (3.0 if e.big else 1.0)
+			threat_x += e.p.x * w
+			threat_w += w
+	if threat_w > 60.0:
+		return threat_x / threat_w
 	var best := FIELD.x * 0.5
 	var best_v := -1.0
 	var x := 10.0
